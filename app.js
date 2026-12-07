@@ -1,3 +1,15 @@
+const supportNav = document.querySelector(".sidebar nav");
+if (supportNav) {
+  const supportLink = document.createElement("a");
+  supportLink.href = "tickets.html";
+  supportLink.textContent = "Support tickets";
+  if (/\/tickets(?:\.html)?\/?$/.test(location.pathname)) {
+    supportLink.className = "active";
+    supportLink.setAttribute("aria-current", "page");
+    supportNav.querySelectorAll(".active").forEach(link => link.classList.remove("active"));
+  }
+  supportNav.append(supportLink);
+}
 const sidebarShell = document.querySelector(".app-shell");
 const sidebarToggle = document.querySelector(".sidebar-toggle");
 document.querySelectorAll('a[href="#items"]').forEach((link) => {
