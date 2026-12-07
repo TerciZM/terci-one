@@ -4,6 +4,18 @@
   const date=v=>{if(!v)return"—";const d=new Date(`${String(v).slice(0,10)}T12:00:00`);return Number.isNaN(d.getTime())?esc(v):d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})};
   const params=new URLSearchParams(location.search),id=params.get("id");let data;
   async function load(){try{const response=await fetch(`/api/customer-profile?id=${encodeURIComponent(id||"")}`),body=await response.json();if(!response.ok)throw Error(body.error||"Could not load this customer profile");data=body;render();$("profile-loading").hidden=true;$("profile-body").hidden=false}catch(error){$("profile-loading").hidden=true;$("profile-error").hidden=false;$("profile-error").textContent=error.message}}
+  async function loadTickets(customerId) {
+    const query = `customer_id=${encodeURIComponent(customerId)}`;
+    $("profile-new-ticket").href = `tickets.html?${query}&new=1`;
+    $("profile-all-tickets").href = `tickets.html?${query}`;
+    $("profile-tickets").innerHTML = emptyRow(4, "Loading support tickets…");
+    try {
+      const response = await fetch(`/api/tickets?${query}`);
+      if (!response.ok) throw Error();
+      const {tickets} = await response.json();
+      $("profile-tickets").innerHTML = tickets.map(t => `<tr><td><a class="invoice-number-link" href="tickets.html?id=${encodeURIComponent(t.id)}&${query}">${esc(t.ticket_number)}</a></td><td>${esc(t.subject)}</td><td>${esc(t.priority)}</td><td>${esc(t.status)}</td></tr>`).join("") || emptyRow(4, "No support tickets for this customer.");
+    } catch { $("profile-tickets").innerHTML = emptyRow(4, "Could not load support tickets."); }
+  }
   function emptyRow(cols,label="No records yet."){return`<tr><td colspan="${cols}" class="empty-state">${label}</td></tr>`}
   function render(){const c=data.customer,name=c.display_name||c.name||"Customer",contact=[c.salutation,c.first_name,c.last_name].filter(Boolean).join(" ");document.title=`${name} · Customer profile · Terci One`;
     $("profile-name").textContent=name;$("profile-avatar").textContent=(name.trim()[0]||"C").toUpperCase();$("profile-number").textContent=c.customer_number||`Customer #${c.id}`;$("profile-company").textContent=c.company_name||contact||"";$("profile-email").textContent=c.email||"";$("profile-phone").textContent=c.phone||c.mobile||"";$("profile-status").textContent=c.status||"Active";$("profile-status").className=`customer-status ${String(c.status||"Active").toLowerCase()}`;
@@ -25,6 +37,6 @@
     $("profile-edit").onclick=()=>location.href=`customers.html?edit=${encodeURIComponent(c.id)}`;$("profile-edit-details").onclick=()=>$("profile-edit").click();
   }
   document.querySelectorAll("[data-profile-tab]").forEach(button=>button.onclick=()=>openTab(button.dataset.profileTab));document.querySelectorAll("[data-open-tab]").forEach(button=>button.onclick=()=>openTab(button.dataset.openTab));
-  function openTab(key){document.querySelectorAll("[data-profile-tab]").forEach(b=>b.classList.toggle("active",b.dataset.profileTab===key));document.querySelectorAll("[data-profile-panel]").forEach(p=>p.classList.toggle("active",p.dataset.profilePanel===key))}
+  function openTab(key){if(key==="tickets" && data)loadTickets(data.customer.id);document.querySelectorAll("[data-profile-tab]").forEach(b=>b.classList.toggle("active",b.dataset.profileTab===key));document.querySelectorAll("[data-profile-panel]").forEach(p=>p.classList.toggle("active",p.dataset.profilePanel===key))}
   load();
 })();
